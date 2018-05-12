@@ -63,10 +63,10 @@ server {
 }
 
 server {
+
     if ($host = pu-239.pw) {
         return 301 https://$host$request_uri;
     } # managed by Certbot
-
 
     listen 80 default_server;
     listen [::]:80 default_server;
