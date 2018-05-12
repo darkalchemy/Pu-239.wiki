@@ -1,5 +1,6 @@
 This is what I am currently using. This redirects all http(80) requests to https(443). The certificate is managed by Certbot(letsencrypt).
 
+```
 server {
 
     root /var/www/master/public;
@@ -74,3 +75,4 @@ server {
     server_name pu-239.pw;
     return 404; # managed by Certbot
 }
+```
