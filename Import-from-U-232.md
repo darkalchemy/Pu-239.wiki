@@ -1,3 +1,4 @@
+```
 <?php
 
 $start = microtime(true);
@@ -536,3 +537,4 @@ function bindFields($fields){
     }
     return $bindString;
 }
+```
