@@ -8,7 +8,7 @@ $pass= "secret";
 $pu239_db = "dev";
 $old_db = "temp";
 $host = "localhost";
-$limit = '';
+$limit = '1000'; // if mysql errors max packet or similar, decrease this by 100 until the errors go away
 
 if ($user === 'username' || $pass === 'secret') {
     die("please edit this file\n");
@@ -17,21 +17,17 @@ if ($user === 'username' || $pass === 'secret') {
 $pdo = new PDO("mysql:host={$host};dbname={$pu239_db}", "$user", "$pass");
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_WARNING);
 $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-$pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
+$pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, true);
 $pdo->setAttribute(PDO::ATTR_PERSISTENT, true);
 
 $sql = "SET FOREIGN_KEY_CHECKS = 0;";
-$pdo->query($sql)->execute();
+$pdo->exec($sql);
 
 $tables = [
-    'users',
-    'torrents',
     'files',
     'requests',
     'request_votes',
     'friends',
-    'messages',
-    'staffmessages',
     'forum_config',
     'forum_poll',
     'forum_poll_votes',
@@ -39,18 +35,14 @@ $tables = [
     'topics',
     'posts',
     'achievements',
-    'usersachiev',
     'snatched',
-    'polls',
     'funds',
-    'comments',
     'thanks',
     'thankyou',
     'rating',
     'wiki',
     'subscriptions',
     'reputation',
-    'categories',
     'freeleech',
     'freeslots',
     'bookmarks',
@@ -58,483 +50,275 @@ $tables = [
 foreach ($tables as $table) {
     echo "Truncating '{$pu239_db}.{$table}' table\n";
     $sql = "TRUNCATE TABLE {$pu239_db}.{$table}";
-    $pdo->query($sql)->execute();
+    $pdo->exec($sql);
+
+    echo "Populating '{$pu239_db}.{$table}' table\n";
+    $sql = "INSERT INTO {$pu239_db}.{$table} SELECT * FROM {$old_db}.{$table}";
+    $pdo->exec($sql);
+
+    compare_counts($table);
 }
+
+echo "Truncating '{$pu239_db}.users' table\n";
+$sql = "TRUNCATE TABLE {$pu239_db}.users";
+$pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.users' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.users ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = ['secret', 'editsecret', 'passkey', 'show_shout', 'show_staffshout', 'shoutboxbg', 'support_lang', 'hash1', 'uclass', 'view_uclass'];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
+$iter = get_count("{$old_db}.users");
+for ($x = 0; $x < $iter; $x++) {
+    $values = [];
+    $y = $x + 1;
+    $a = $y === 1 ? 0 : ($x * $limit);
+    $sql = "SELECT * FROM {$old_db}.users ORDER BY id ASC LIMIT $a, $limit";
+    $i = 0;
+    foreach ($pdo->query($sql) as $row) {
+        $ignore = ['secret', 'editsecret', 'passkey', 'show_shout', 'show_staffshout', 'shoutboxbg', 'support_lang', 'hash1', 'uclass', 'view_uclass'];
+        foreach ($row as $key => $value) {
+            if (!in_array($key, $ignore)) {
+                $values[$i][$key] = $value;
+            }
         }
+        $values[$i]['passhash'] = bin2hex(random_bytes(32));
+        $values[$i]['torrent_pass'] = bin2hex(random_bytes(32));
+        $values[$i]['auth'] = bin2hex(random_bytes(32));
+        $values[$i]['apikey'] = bin2hex(random_bytes(32));
+        $values[$i]['ip'] = '';
+        if(filter_var($row['ip'], FILTER_VALIDATE_IP) !== false) {
+            $values[$i]['ip'] = inet_pton($row['ip']);
+        }
+        $i++;
     }
-    $values['passhash'] = bin2hex(random_bytes(32));
-    $values['torrent_pass'] = bin2hex(random_bytes(32));
-    $values['auth'] = bin2hex(random_bytes(32));
-    $values['apikey'] = bin2hex(random_bytes(32));
-    $values['ip'] = '';
-    if(filter_var($row['ip'], FILTER_VALIDATE_IP) !== false) {
-        $values['ip'] = inet_pton($row['ip']);
-    }
-    $sql = "INSERT INTO {$pu239_db}.users SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
+    insertMultiple("INSERT INTO {$pu239_db}.users (" . implode(', ', array_keys($values[0])) . ")", $values);
+    unset($values);
 }
+compare_counts('users');
+
+echo "Truncating '{$pu239_db}.torrents' table\n";
+$sql = "TRUNCATE TABLE {$pu239_db}.torrents";
+$pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.torrents' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.torrents ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = ['username', 'type', 'motw', 'seedbox'];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
+$iter = get_count("{$old_db}.torrents");
+for ($x = 0; $x < $iter; $x++) {
+    $values = [];
+    $y = $x + 1;
+    $a = $y === 1 ? 0 : ($x * $limit);
+    $sql = "SELECT * FROM {$old_db}.torrents ORDER BY id ASC LIMIT $a, $limit";
+    $i = 0;
+    foreach ($pdo->query($sql) as $row) {
+        $ignore = ['username', 'type', 'motw', 'seedbox'];
+        foreach ($row as $key => $value) {
+            if (!in_array($key, $ignore)) {
+                $values[$i][$key] = $value;
+            }
         }
+        $i++;
     }
-    $sql = "INSERT INTO {$pu239_db}.torrents SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
+    insertMultiple("INSERT INTO {$pu239_db}.torrents (" . implode(', ', array_keys($values[0])) . ")", $values);
 }
+compare_counts('torrents');
 
-echo "Populating '{$pu239_db}.requests' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.requests ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.requests SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.request_votes' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.request_votes ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.request_votes SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.friends' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.friends ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.friends SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
+echo "Truncating '{$pu239_db}.messages' table\n";
+$sql = "TRUNCATE TABLE {$pu239_db}.messages";
+$pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.messages' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.messages ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
+$iter = get_count("{$old_db}.messages");
+for ($x = 0; $x < $iter; $x++) {
+    $values = [];
+    $y = $x + 1;
+    $a = $y === 1 ? 0 : ($x * $limit);
+    $sql = "SELECT * FROM {$old_db}.messages ORDER BY id ASC LIMIT $a, $limit";
+    $i = 0;
+    foreach ($pdo->query($sql) as $row) {
+        $ignore = [];
+        foreach ($row as $key => $value) {
+            if (!in_array($key, $ignore)) {
+                $values[$i][$key] = $value;
+            }
         }
+        $i++;
     }
-    $sql = "INSERT INTO {$pu239_db}.messages SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
+    insertMultiple("INSERT INTO {$pu239_db}.messages (" . implode(', ', array_keys($values[0])) . ")", $values);
 }
+compare_counts('messages');
+
+
+echo "Truncating '{$pu239_db}.staffmessages' table\n";
+$sql = "TRUNCATE TABLE {$pu239_db}.staffmessages";
+$pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.staffmessages' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.staffmessages ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.staffmessages SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.forum_config' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.forum_config ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.forum_config SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.forum_poll' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.forum_poll ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.forum_poll SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.forum_poll_votes' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.forum_poll_votes ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.forum_poll_votes SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.forums' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.forums ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.forums SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.topics' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.topics ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.topics SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.posts' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.posts ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.posts SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.achievements' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.achievements ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.achievements SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.usersachiev' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.usersachiev ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = ['username'];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            if ($key === 'id') {
-                $key = 'userid';
+$iter = get_count("{$old_db}.staffmessages");
+for ($x = 0; $x < $iter; $x++) {
+    $values = [];
+    $y = $x + 1;
+    $a = $y === 1 ? 0 : ($x * $limit);
+    $sql = "SELECT * FROM {$old_db}.staffmessages ORDER BY id ASC LIMIT $a, $limit";
+    $i = 0;
+    foreach ($pdo->query($sql) as $row) {
+        $ignore = [];
+        foreach ($row as $key => $value) {
+            if (!in_array($key, $ignore)) {
+                $values[$i][$key] = $value;
             }
-            $values[$key] = $value;
         }
+        $i++;
     }
-    $sql = "INSERT INTO {$pu239_db}.usersachiev SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
+    insertMultiple("INSERT INTO {$pu239_db}.staffmessages (" . implode(', ', array_keys($values[0])) . ")", $values);
 }
+compare_counts('staffmessages');
 
-echo "Populating '{$pu239_db}.snatched' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.snatched ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.snatched SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.files' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.files ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.files SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
+echo "Truncating '{$pu239_db}.polls' table\n";
+$sql = "TRUNCATE TABLE {$pu239_db}.polls";
+$pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.polls' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.polls ORDER BY pid $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = ['starter_name'];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
+$iter = get_count("{$old_db}.polls");
+for ($x = 0; $x < $iter; $x++) {
+    $values = [];
+    $y = $x + 1;
+    $a = $y === 1 ? 0 : ($x * $limit);
+    $sql = "SELECT * FROM {$old_db}.polls ORDER BY pid ASC LIMIT $a, $limit";
+    $i = 0;
+    foreach ($pdo->query($sql) as $row) {
+        $ignore = ['starter_name'];
+        foreach ($row as $key => $value) {
+            if (!in_array($key, $ignore)) {
+                $values[$i][$key] = $value;
+            }
         }
+        $i++;
     }
-    $sql = "INSERT INTO {$pu239_db}.polls SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
+    insertMultiple("INSERT INTO {$pu239_db}.polls (" . implode(', ', array_keys($values[0])) . ")", $values);
 }
+compare_counts('polls');
 
-echo "Populating '{$pu239_db}.funds' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.funds ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.funds SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
+echo "Truncating '{$pu239_db}.comments' table\n";
+$sql = "TRUNCATE TABLE {$pu239_db}.comments";
+$pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.comments' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.comments ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
+$iter = get_count("{$old_db}.comments");
+for ($x = 0; $x < $iter; $x++) {
+    $values = [];
+    $y = $x + 1;
+    $a = $y === 1 ? 0 : ($x * $limit);
+    $sql = "SELECT * FROM {$old_db}.comments ORDER BY id ASC LIMIT $a, $limit";
+    $i = 0;
+    foreach ($pdo->query($sql) as $row) {
+        $ignore = [];
+        foreach ($row as $key => $value) {
+            if (!in_array($key, $ignore)) {
+                $values[$i][$key] = $value;
+            }
         }
+        $i++;
     }
-    $sql = "INSERT INTO {$pu239_db}.comments SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
+    insertMultiple("INSERT INTO {$pu239_db}.comments (" . implode(', ', array_keys($values[0])) . ")", $values);
 }
+compare_counts('comments');
 
-echo "Populating '{$pu239_db}.thanks' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.thanks ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.thanks SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.thankyou' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.thankyou ORDER BY tid $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.thankyou SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.rating' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.rating ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.rating SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.wiki' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.wiki ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.wiki SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.subscriptions' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.subscriptions ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.subscriptions SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
-
-echo "Populating '{$pu239_db}.reputation' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.reputation ORDER BY reputationid $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.reputation SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
+echo "Truncating '{$pu239_db}.categories' table\n";
+$sql = "TRUNCATE TABLE {$pu239_db}.categories";
+$pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.categories' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.categories ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = ['parent_id', 'tabletype'];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
+$iter = get_count("{$old_db}.categories");
+for ($x = 0; $x < $iter; $x++) {
+    $values = [];
+    $y = $x + 1;
+    $a = $y === 1 ? 0 : ($x * $limit);
+    $sql = "SELECT * FROM {$old_db}.categories ORDER BY id ASC LIMIT $a, $limit";
+    $i = 0;
+    foreach ($pdo->query($sql) as $row) {
+        $ignore = ['parent_id', 'tabletype'];
+        foreach ($row as $key => $value) {
+            if (!in_array($key, $ignore)) {
+                $values[$i][$key] = $value;
+            }
         }
+        $i++;
     }
-    $sql = "INSERT INTO {$pu239_db}.categories SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
+    insertMultiple("INSERT INTO {$pu239_db}.categories (" . implode(', ', array_keys($values[0])) . ")", $values);
 }
+compare_counts('categories');
 
-echo "Populating '{$pu239_db}.freeleech' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.freeleech ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.freeleech SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
+echo "Truncating '{$pu239_db}.usersachiev' table\n";
+$sql = "TRUNCATE TABLE {$pu239_db}.usersachiev";
+$pdo->exec($sql);
 
-echo "Populating '{$pu239_db}.freeslots' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.freeslots ORDER BY torrentid $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
+echo "Populating '{$pu239_db}.usersachiev' table\n";
+$iter = get_count("{$old_db}.usersachiev");
+for ($x = 0; $x < $iter; $x++) {
+    $values = [];
+    $y = $x + 1;
+    $a = $y === 1 ? 0 : ($x * $limit);
+    $sql = "SELECT * FROM {$old_db}.usersachiev ORDER BY id ASC LIMIT $a, $limit";
+    $i = 0;
+    foreach ($pdo->query($sql) as $row) {
+        $ignore = ['username'];
+        foreach ($row as $key => $value) {
+            if (!in_array($key, $ignore)) {
+                if ($key === 'id') {
+                    $key = 'userid';
+                }
+                $values[$i][$key] = $value;
+            }
         }
+        $i++;
     }
-    $sql = "INSERT INTO {$pu239_db}.freeslots SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
+    insertMultiple("INSERT INTO {$pu239_db}.usersachiev (" . implode(', ', array_keys($values[0])) . ")", $values);
 }
-
-echo "Populating '{$pu239_db}.bookmarks' table\n";
-$values = [];
-$sql = "SELECT * FROM {$old_db}.bookmarks ORDER BY id $limit";
-foreach ($pdo->query($sql) as $row) {
-    $ignore = [];
-    foreach ($row as $key => $value) {
-        if (!in_array($key, $ignore)) {
-            $values[$key] = $value;
-        }
-    }
-    $sql = "INSERT INTO {$pu239_db}.bookmarks SET" . bindFields($values);
-    $result = $pdo->prepare($sql);
-    $result->execute($values);
-}
+compare_counts('usersachiev');
 
 $sql = "SET FOREIGN_KEY_CHECKS = 1;";
-$pdo->query($sql)->execute();
+$pdo->exec($sql);
 
 $end = (microtime(true) - $start);
 echo "Completed in " . gmdate("H:i:s", $end) . "\n\n";
 
-function bindFields($fields){
-    end($fields); $lastField = key($fields);
-    $bindString = ' ';
-    foreach($fields as $field => $data){
-        $bindString .= $field . '=:' . $field;
-        $bindString .= ($field === $lastField ? ' ' : ',');
+function compare_counts($table) {
+    global $old_db, $pu239_db, $pdo;
+
+    echo "Comparing table counts ";
+    $sql = "SELECT COUNT(*) FROM {$old_db}.{$table}";
+    $stmt1 = $pdo->query($sql)->fetchColumn();
+
+    $sql = "SELECT COUNT(*) FROM {$pu239_db}.{$table}";
+    $stmt2 = $pdo->query($sql)->fetchColumn();
+    if ($stmt1 === $stmt2) {
+        echo "$stmt1 === $stmt2\n\n";
+    } else {
+        die("\n$stmt1 !== $stmt2\n");
     }
-    return $bindString;
+}
+
+
+function insertMultiple($query, $rows) {
+    global $pdo;
+    if (count($rows)>0) {
+        $args = array_fill(0, count($rows[0]), '?');
+
+        $params = array();
+        foreach($rows as $row) {
+            $values[] = "(" . implode(',', $args) . ")";
+            foreach($row as $value) {
+                $params[] = $value;
+            }
+        }
+
+        $query = $query . " VALUES " . implode(',', $values);
+        $stmt = $pdo->prepare($query);
+        $stmt->execute($params);
+    }
+}
+
+function get_count($table) {
+    global $pdo, $limit;
+
+    $sql = "SELECT COUNT(*) FROM {$table}";
+    $count = $pdo->query($sql)->fetchColumn();
+    return ceil($count / $limit);
 }
 ```
