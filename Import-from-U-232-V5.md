@@ -2,13 +2,21 @@
 <?php
 
 $start = microtime(true);
-
+/*
 $user = "username";
 $pass= "secret";
 $pu239_db = "dev";
 $old_db = "temp";
 $host = "localhost";
 $limit = '1000'; if mysql errors max packet or similar, decrease this by 100 until the errors go away
+
+*/
+$user = "root";
+$pass= "Criss24Cross";
+$pu239_db = "pu239_new";
+$old_db = "feedneed";
+$host = "localhost";
+$limit = '1000';
 
 if ($user === 'username' || $pass === 'secret') {
     die("please edit this file\n");
@@ -277,16 +285,17 @@ for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT s.*, u.class, u.ip FROM {$old_db}.shoutbox AS s INNER JOIN {$old_db}.users AS u ON u.id = s.userid WHERE s.to_user = 0 ORDER BY s.id ASC LIMIT $a, $limit";
+    $sql = "SELECT s.*, u.class, u.ip, u.username as userName FROM {$old_db}.shoutbox AS s INNER JOIN {$old_db}.users AS u ON u.id = s.userid WHERE s.to_user = 0 ORDER BY s.id ASC LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [];
         foreach ($row as $key => $value) {
         $values[$i]['id'] = $row['id'];
         $values[$i]['userID'] = $row['userid'];
-        $values[$i]['userName'] = $row['username'];
+        $values[$i]['userName'] = $row['userName'];
+        $values[$i]['userRole'] = $row['class'];
         $values[$i]['dateTime'] = date('Y-m-d G:i:s', $row['date']);
-        $values[$i]['text'] = $row['text'];
+        $values[$i]['text'] = str_replace('#', '', $row['text']);
         $values[$i]['ttl'] = 0;
         $values[$i]['channel'] = 0;
         $values[$i]['ip'] = '';
