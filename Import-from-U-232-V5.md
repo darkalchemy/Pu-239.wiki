@@ -1,4 +1,5 @@
-```<?php
+```
+<?php
 
 $start = microtime(true);
 
