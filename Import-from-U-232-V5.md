@@ -2,21 +2,13 @@
 <?php
 
 $start = microtime(true);
-/*
+
 $user = "username";
 $pass= "secret";
 $pu239_db = "dev";
 $old_db = "temp";
 $host = "localhost";
 $limit = '1000'; if mysql errors max packet or similar, decrease this by 100 until the errors go away
-
-*/
-$user = "root";
-$pass= "Criss24Cross";
-$pu239_db = "pu239_new";
-$old_db = "feedneed";
-$host = "localhost";
-$limit = '1000';
 
 if ($user === 'username' || $pass === 'secret') {
     die("please edit this file\n");
