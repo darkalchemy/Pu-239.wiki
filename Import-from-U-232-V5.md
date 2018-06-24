@@ -1,4 +1,4 @@
-<?php
+```<?php
 
 $start = microtime(true);
 
@@ -530,3 +530,4 @@ function get_count($table) {
     $count = $pdo->query($sql)->fetchColumn();
     return ceil($count / $limit);
 }
+```
