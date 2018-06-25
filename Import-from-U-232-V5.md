@@ -87,7 +87,6 @@ $tables = [
     'bookmarks',
     'ustatus',
     'userhits',
-    'user_blocks',
 ];
 
 foreach ($tables as $table) {
@@ -480,6 +479,59 @@ for ($x = 0; $x < $iter; $x++) {
     insertMultiple("INSERT INTO {$pu239_db}.usersachiev (" . implode(', ', array_keys($values[0])) . ")", $values);
 }
 compare_counts('usersachiev');
+
+echo "Truncating '{$pu239_db}.stats' table\n";
+$sql = "TRUNCATE TABLE {$pu239_db}.stats";
+$pdo->exec($sql);
+
+echo "Populating '{$pu239_db}.stats' table\n";
+$iter = get_count("{$old_db}.stats");
+for ($x = 0; $x < $iter; $x++) {
+    $values = [];
+    $y = $x + 1;
+    $a = $y === 1 ? 0 : ($x * $limit);
+    $sql = "SELECT * FROM {$old_db}.stats ORDER BY id ASC LIMIT $a, $limit";
+    $i = 0;
+    foreach ($pdo->query($sql) as $row) {
+        $ignore = ['encoders', 'trustees'];
+        foreach ($row as $key => $value) {
+            if (!in_array($key, $ignore)) {
+                $values[$i][$key] = $value;
+            }
+        }
+        $i++;
+    }
+    insertMultiple("INSERT INTO {$pu239_db}.stats (" . implode(', ', array_keys($values[0])) . ")", $values);
+}
+compare_counts('stats');
+
+echo "Truncating '{$pu239_db}.user_blocks' table\n";
+$sql = "TRUNCATE TABLE {$pu239_db}.user_blocks";
+$pdo->exec($sql);
+
+echo "Populating '{$pu239_db}.user_blocks' table\n";
+$iter = get_count("{$old_db}.user_blocks");
+for ($x = 0; $x < $iter; $x++) {
+    $values = [];
+    $y = $x + 1;
+    $a = $y === 1 ? 0 : ($x * $limit);
+    $sql = "SELECT * FROM {$old_db}.user_blocks ORDER BY userid ASC LIMIT $a, $limit";
+    $i = 0;
+    foreach ($pdo->query($sql) as $row) {
+        $ignore = [];
+        foreach ($row as $key => $value) {
+            if (!in_array($key, $ignore)) {
+                if ($key === 'index_page') {
+                    $value = 8323071;
+                }
+                $values[$i][$key] = $value;
+            }
+        }
+        $i++;
+    }
+    insertMultiple("INSERT INTO {$pu239_db}.user_blocks (" . implode(', ', array_keys($values[0])) . ")", $values);
+}
+compare_counts('user_blocks');
 
 $sql = "SET FOREIGN_KEY_CHECKS = 1;";
 $pdo->exec($sql);
