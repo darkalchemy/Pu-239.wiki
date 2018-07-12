@@ -2,7 +2,6 @@
 <?php
 
 $start = microtime(true);
-
 $user = "username";
 $pass= "secret";
 $pu239_db = "dev";
@@ -100,7 +99,7 @@ foreach ($tables as $table) {
 
     compare_counts($table);
 }
-
+/*
 echo "Truncating '{$pu239_db}.users' table\n";
 $sql = "TRUNCATE TABLE {$pu239_db}.users";
 $pdo->exec($sql);
@@ -135,7 +134,7 @@ for ($x = 0; $x < $iter; $x++) {
     unset($values);
 }
 compare_counts('users');
-
+*/
 echo "Truncating '{$pu239_db}.ips' table\n";
 $sql = "TRUNCATE TABLE {$pu239_db}.ips";
 $pdo->exec($sql);
