@@ -44,11 +44,11 @@ server {
 
         # With php-fpm (or other unix sockets):
         fastcgi_pass unix:/var/run/php/php7.2-fpm.sock;
-        fastcgi_read_timeout 180;
+        fastcgi_read_timeout 300;
         # With php-cgi (or other tcp sockets):
         #fastcgi_pass 127.0.0.1:9000;
-        fastcgi_cache MYAPP;
-        fastcgi_cache_valid 200 60m;
+        #fastcgi_cache MYAPP;
+        #fastcgi_cache_valid 200 60m;
     }
 
     location ~ /\. {
