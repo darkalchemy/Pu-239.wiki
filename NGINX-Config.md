@@ -37,6 +37,14 @@ server {
         add_header Cache-Control "public";
     }
 
+    location /images/proxy {
+        default_type image/jpeg;
+        expires max;
+        access_log off;
+        log_not_found off;
+        add_header Cache-Control "public";
+    }
+
     # pass PHP scripts to FastCGI server
     #
     location ~ \.php$ {
