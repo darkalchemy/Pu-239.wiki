@@ -38,4 +38,4 @@ sudo usermod -a -G redis $USER
 sudo usermod -a -G $USER redis
 ```
 
-After this, you will need to restart redis, memcached and php-fpm
+After this, you will need to restart the server.
