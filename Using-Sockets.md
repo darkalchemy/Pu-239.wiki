@@ -25,12 +25,17 @@ unixsocketperm 664
 ```
 
 
-for both memcached and redis, you may need to add www-data to the others group
+for both memcached and redis, you may need to add www-data and your username to the others group
 ```
 sudo usermod -a -G memcache www-data
 sudo usermod -a -G www-data memcache
 sudo usermod -a -G redis www-data
 sudo usermod -a -G www-data redis
+
+sudo usermod -a -G memcache $USER
+sudo usermod -a -G $USER memcache
+sudo usermod -a -G redis $USER
+sudo usermod -a -G $USER redis
 ```
 
 After this, you will need to restart redis, memcached and php-fpm
