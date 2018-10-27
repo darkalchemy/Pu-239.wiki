@@ -20,7 +20,7 @@ unixsocketperm 664
 ```
 
 
-for both memcached and redis, you may need to add www-data to their groups
+for both memcached and redis, you may need to add www-data to the others group
 ```
 sudo usermod -a -G memcache www-data
 sudo usermod -a -G www-data memcache
