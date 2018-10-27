@@ -1,4 +1,4 @@
-When setting SOCKET = true, it will use sockets for memcached, redis and mysql. So, be sure that you have those servers configured to use sockets.
+When setting SOCKET = true, it will use sockets for memcached, redis and MySQL. So, be sure that you have those servers configured to use sockets. MySQL and redis can be configured to use both port and unix socket. But, memcached can not, it must be either one, not both.
 
 I use '/dev/shm' since its in ram and should be faster to connect to, you can change this to any location, as needed.
 
@@ -12,6 +12,7 @@ socket   = /var/run/mysqld/mysqld.sock
 memcached.conf
 ```
 #-p 11211
+#-l 127.0.0.1
 -s /dev/shm/memcached.sock
 -a 664
 ```
