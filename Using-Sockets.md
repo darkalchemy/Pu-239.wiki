@@ -1,6 +1,6 @@
 When setting SOCKET = true, it will use sockets for memcached, redis and mysql. So, be sure that you have those servers configured to use sockets.
 
-I use '/dev/shm' since its in ram and should be faster to connect to, you can change this any location, as needed.
+I use '/dev/shm' since its in ram and should be faster to connect to, you can change this to any location, as needed.
 
 I have read that connecting via socket can be as much as 30% faster than through TCP.
 
