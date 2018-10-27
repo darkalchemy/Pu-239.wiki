@@ -38,4 +38,4 @@ sudo usermod -a -G redis $USER
 sudo usermod -a -G $USER redis
 ```
 
-After this, you will need to restart the server.
+After this, you may need to restart the server for this to take effect.
