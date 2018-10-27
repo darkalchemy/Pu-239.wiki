@@ -1,0 +1,31 @@
+When setting SOCKET = true, it will use sockets for memcached, redis and mysql. So, be sure that you have those servers configured to use sockets.
+
+mysql.cnf
+```
+socket   = /var/run/mysqld/mysqld.sock
+```
+
+memcached.conf
+```
+#-p 11211
+-s /dev/shm/memcached.sock
+-a 664
+```
+
+redis.conf
+```
+port 0
+unixsocket /dev/shm/redis.sock
+unixsocketperm 664
+```
+
+
+for both memcached and redis, you may need to add www-data to their groups
+```
+sudo usermod -a -G memcache www-data
+sudo usermod -a -G www-data memcache
+sudo usermod -a -G redis www-data
+sudo usermod -a -G www-data redis
+```
+
+After this, you will need to restart redis, memcached and php-fpm
