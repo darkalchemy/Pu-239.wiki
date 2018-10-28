@@ -177,6 +177,7 @@ http {
         ~\.(gz|css|js|ogg|ogv|svg|svgz|eot|otf|woff|woff2|mp4|webm|htc|mp3|ttf|rss|atom|jpg|jpeg|gif|gifv|torrent|nfo|png|ico|cur|zip|tgz|gz|rar|bz2|doc|xls|exe|ppt|tar|mid|midi|wav|bmp|rtf) 0;
         ~/announce.php*             0;
         ~/scrape.php*               0;
+        ~/ajaxchat.php*             0;
         default                     1;
     }
 
