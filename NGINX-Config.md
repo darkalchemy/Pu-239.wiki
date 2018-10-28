@@ -178,6 +178,7 @@ http {
         ~/announce.php*             0;
         ~/scrape.php*               0;
         ~/ajaxchat.php*             0;
+        ~/trivia.php*               0;
         default                     1;
     }
 
