@@ -1,6 +1,6 @@
 Banners can be images or videos and are expected to have the dimensions 1000x185.
 
-Images and videos MUST be added as an array.
+Images and videos **MUST** be added as an array.
 
 To add image banners simply add the image to the public/images folder and then add the image filename to the array $site_config['banners']. If more than 1 image is in the array, one is chosen, at random, on each page load.  
 
