@@ -1,4 +1,4 @@
-Pu-239 is being developed using these codes:
+Pu-239 is being developed using these sql modes:
 
 ```
 sql_mode=NO_ENGINE_SUBSTITUTION,STRICT_ALL_TABLES,ONLY_FULL_GROUP_BY
