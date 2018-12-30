@@ -119,7 +119,7 @@ http {
     #set_real_ip_from   127.0.0.1;
     #real_ip_header      X-Forwarded-For;
 
-    log_format compression  '$remote_addr - $remote_user [$time_local] '
+    log_format compression  '$remote_addr $request_time $remote_user [$time_local] '
                             '$request_time '
                             '"$request" $status $bytes_sent '
                             '"$http_referer" "$http_user_agent" '
@@ -183,7 +183,7 @@ http {
         default                     1;
     }
 
-    access_log                      /var/log/nginx/access.log.gz compression buffer=512k gzip flush=5m if=$loggable;
+    access_log                      /var/log/nginx/access.log.gz compression buffer=512k gzip flush=1m if=$loggable;
     error_log                       /var/log/nginx/error.log;
 
     include                         /etc/nginx/conf.d/*.conf;
