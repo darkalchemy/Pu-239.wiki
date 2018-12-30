@@ -120,6 +120,7 @@ http {
     #real_ip_header      X-Forwarded-For;
 
     log_format compression  '$remote_addr - $remote_user [$time_local] '
+                            '$request_time '
                             '"$request" $status $bytes_sent '
                             '"$http_referer" "$http_user_agent" '
                             '"$http_x_forwarded_for" "$gzip_ratio"';
