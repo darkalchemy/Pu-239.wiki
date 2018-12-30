@@ -6,5 +6,5 @@ sudo apt-get update
 sudo apt-get install goaccess
 ```
 
-If your log format does not match the one here (https://github.com/darkalchemy/Pu-239/wiki/NGINX-Config), then you may need to change the log format in bin/goaccess.conf.
+If your log format does not match the one here (https://github.com/darkalchemy/Pu-239/wiki/NGINX-Config), then you may need to change the log format here (https://github.com/darkalchemy/Pu-239/blob/master/bin/goaccess.conf).
 
