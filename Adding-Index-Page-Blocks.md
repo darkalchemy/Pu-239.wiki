@@ -120,6 +120,12 @@ $HTMLOUT = doc_head() . "
 </html>";
 echo $HTMLOUT;
 ```
+Since this uses some javascript to open a modal, add this to scripts/replaced.js:
+```
+function radio() {
+    PopUp('radio_popup.php', 'My Radio', 800, 700, 1, 0);
+}
+```
 Then create the file radio.php:
 ```
 <?php
@@ -216,4 +222,8 @@ And finally add a link to the file templates/1/navbar.php:
 in the section identified by:
 ```
 general_links
+```
+Because this added a bit of javascript, you will need to recreate the needed files by running:
+```
+php bin/uglify.php
 ```
