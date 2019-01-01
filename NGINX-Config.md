@@ -95,13 +95,13 @@ user                                www-data;
 pid                                 /run/nginx.pid;
 include /etc/nginx/modules-enabled/*.conf;
 
-# Set this value to 1 or N with N = N-Core
-worker_processes 8;
-worker_rlimit_nofile                8192;
+# Set this value to 2 times the number of cpus
+worker_processes                    16;
+worker_rlimit_nofile                50000;
 
 events {
     # max_clients = worker_processes * worker_connections
-    worker_connections              10000;
+    worker_connections              20000;
     # Only for Linux 2.6 or >
     use epoll;
     # Accept as many connections as possible
@@ -138,7 +138,9 @@ http {
     tcp_nopush                      on;
 
     # Timeouts
+    keepalive_requests              100;
     keepalive_timeout               65;
+
     types_hash_max_size             2048;
     client_body_timeout             30;
     client_header_timeout           30;
