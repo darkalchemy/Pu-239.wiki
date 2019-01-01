@@ -23,6 +23,11 @@ net.ipv4.tcp_tw_reuse = 1
 net.ipv4.tcp_tw_recycle = 1
 # Minimum time a socket will stay in TIME_WAIT state (unusable after being used once). Default: 60
 net.ipv4.tcp_fin_timeout = 30
+
+# To allow for burst requests to be queued
+net.core.somaxconn = 1024
+# To increase the number of queued packets to the cpu
+net.core.netdev_max_backlog = 100000
 ```
 
 add this to /etc/security/limits.conf
