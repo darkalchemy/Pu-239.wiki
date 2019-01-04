@@ -1,3 +1,3 @@
-XBT was removed from this code.
+XBT support was removed from this code.
 
-When/if I ever get the time, I will add Radiance, a fork of Ocelot into this code. But, don't look for this anytime soon.
+If/when I ever get the time, I will add support for Radiance, a fork of Ocelot into this code. But, don't look for this anytime soon.
