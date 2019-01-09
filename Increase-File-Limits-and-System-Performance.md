@@ -47,4 +47,14 @@ add this to /etc/pam.d/common-session
 session required pam_limits.so
 ```
 
-You will need to reboot for all to take effect.
+To increase limits for mysql, run this command:
+```
+sudo systemctl edit mysql
+```
+and paste into it:
+```
+[Service]
+  LimitNOFILE = 200000
+```
+
+Then, you will need to reboot for all to take effect.
