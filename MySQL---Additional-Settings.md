@@ -11,4 +11,5 @@ innodb_doublewrite = 0
 innodb_support_xa = 0 
 innodb_checksums = 0
 innodb_tmpdir = /dev/shm
+tmpdir = /dev/shm/
 ```
