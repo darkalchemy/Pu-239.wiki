@@ -10,5 +10,5 @@ innodb_flush_method = O_DIRECT
 innodb_doublewrite = 0
 innodb_support_xa = 0 
 innodb_checksums = 0
-innodb_tmpdir = /run/mysql
+innodb_tmpdir = /dev/shm
 ```
