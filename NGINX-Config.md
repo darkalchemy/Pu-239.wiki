@@ -148,6 +148,8 @@ http {
     client_max_body_size            8M;
     reset_timedout_connection       on;
     fastcgi_read_timeout            300;
+    fastcgi_connect_timeout         300;
+    fastcgi_send_timeout            300;
 
     #buffers
     client_body_buffer_size         2m;
@@ -160,9 +162,6 @@ http {
     fastcgi_cache_key               "$scheme$request_method$host$request_uri";
     fastcgi_temp_file_write_size    512k;
     fastcgi_max_temp_file_size      0;
-    fastcgi_connect_timeout         300;
-    fastcgi_send_timeout            300;
-
 
     # Gzip module configuration
     gzip_static                     on;
