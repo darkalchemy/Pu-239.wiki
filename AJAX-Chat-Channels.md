@@ -4,4 +4,4 @@ Instead, you should add new channels. Then add or remove access to any channels 
 
 To add channels,  simply add them to the array found in the file ```chat\lib\data\channels.php```
 
-To add or remove access, simply add or remove the channel ids from the desired user class in the file ```chat\lib\data\users.php``` and ``chat\lib\class\CustomAJAXChat.php```.
+To add or remove access, simply add or remove the channel ids from the desired user class in the file ```chat\lib\data\users.php``` and ```chat\lib\class\CustomAJAXChat.php```.
