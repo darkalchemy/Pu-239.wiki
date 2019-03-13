@@ -1,4 +1,4 @@
-It is  not recommended to remove, reorder or rename/repurpose any of the channels. The channels are referred to by their ID not by their name.
+It is  not recommended to remove, reorder, rename or repurpose any of the channels. The channels are referred to by their ID not by their name.
 
 Instead, you should add new channels. Then add or remove access to any channels as desired. 
 
