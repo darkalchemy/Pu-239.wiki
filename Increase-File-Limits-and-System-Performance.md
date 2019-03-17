@@ -36,6 +36,10 @@ add this to /etc/security/limits.conf
 * hard     nproc          200000
 * soft     nofile         200000
 * hard     nofile         200000
+YOUR_USERNAME soft     nproc          200000
+YOUR_USERNAME hard     nproc          200000
+YOUR_USERNAME soft     nofile         200000
+YOUR_USERNAME hard     nofile         200000
 root soft     nproc          200000
 root hard     nproc          200000
 root soft     nofile         200000
