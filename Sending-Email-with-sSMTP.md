@@ -4,7 +4,7 @@ Edit /etc/ssmtp/ssmtp.conf
 ```
 root=username@gmail.com
 mailhub=smtp.gmail.com:587
-hostname=smtp.gmail.com:587
+hostname=yoursite.com
 UseSTARTTLS=YES
 AuthMethod=LOGIN
 AuthUser=username@gmail.com
