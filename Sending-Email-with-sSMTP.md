@@ -13,3 +13,5 @@ FromLineOverride=yes
 ```
 
 That's it!
+
+If you are having any issues, look at the error log, ```/var/log/mail.log```.
