@@ -11,7 +11,13 @@ AuthUser=username@gmail.com
 AuthPass=password
 FromLineOverride=yes
 ```
-
+And edit /etc/ssmtp/revaliases
+```
+root:username@gmail.com:smtp.gmail.com:587
+mainuser:username@gmatil.com:smtp.gmail.com:587
+```
+I also chose to enable 2-factor authentication and add an 'App Password'.
+If you prefer a less secure method, you may [allow less secure app access](https://devanswers.co/allow-less-secure-apps-access-gmail-account/).  
 That's it!
 
 If you are having any issues, look at the error log, ```/var/log/mail.log```.
