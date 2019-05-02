@@ -1,5 +1,5 @@
 add this to your .bashrc
 
-```sudo -u www-data php5 $*```
+```alias php='sudo -u www-data php'```
 
 and your scripts will be ran as the correct user.
