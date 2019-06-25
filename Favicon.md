@@ -1,0 +1,1 @@
+To replace the default favicon, goto [https://realfavicongenerator.net/](Real Favicon Generator) and create yours. Then unzip and copy everything from that file to your website. That should completely replace the default favicon set.
