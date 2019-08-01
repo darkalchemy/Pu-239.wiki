@@ -1,6 +1,7 @@
 This is what I use to bulk import questions. The source I have has many duplicates so this is the way that I have to do it ensure no duplicates are imported. You may have a better or easier way, this is mine.
 
-```<?php
+```
+<?php
 
 require_once '/var/www/master/include/bittorrent.php';
 global $fluent, $pdo;
