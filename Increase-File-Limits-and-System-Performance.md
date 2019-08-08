@@ -28,6 +28,10 @@ net.ipv4.tcp_fin_timeout = 30
 net.core.somaxconn = 1024
 # To increase the number of queued packets to the cpu
 net.core.netdev_max_backlog = 100000
+
+# Increase the number of watch handles available
+fs.inotify.max_user_watches=524288
+
 ```
 
 add this to /etc/security/limits.conf
