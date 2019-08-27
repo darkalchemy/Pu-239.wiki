@@ -8,8 +8,8 @@ To use this script, you will need to edit the first few lines. This will import 
 <?php
 
 $start = microtime(true);
-$user = "username";
-$pass = "password";
+$user = "Database Username";
+$pass = "Database Password";
 $pu239_db = "Pu-239 Database Name";
 $old_db = "U-232 V5 Database Name";
 $host = "localhost";
