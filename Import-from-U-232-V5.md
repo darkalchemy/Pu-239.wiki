@@ -15,7 +15,7 @@ $old_db = "U-232 V5 Database Name";
 $host = "localhost";
 $limit = '1000'; // if mysql errors max packet or similar, decrease this by 100 until the errors go away
 
-if ($user === 'username' || $pass === 'secret') {
+if ($user === 'Database Username' || $pass === 'Database Password') {
     die("please edit this file\n");
 }
 
