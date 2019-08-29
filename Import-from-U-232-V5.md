@@ -2,7 +2,9 @@ This script is intended to import a U-232 V5 database to Pu-239. All users will 
 
 In order for the user to reset their password, the user must have a valid email already in the database and your site must have valid email credentials in config.php
 
-To use this script, you will need to edit the first few lines. This will import most tables.
+To use this script, you will need to edit the first few lines. Both databases must exist and be populated. This script does not create or populate the databases for you.
+
+This will import most tables.
 
 ```
 <?php
