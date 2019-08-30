@@ -4,7 +4,9 @@ In order for the user to reset their password, the user must have a valid email 
 
 To use this script, you will need to edit the first few lines. Both databases must exist and be populated. This script does not create or populate the databases for you.
 
-This will import most tables.
+You will need to manually change the user class for you sysop, as all users will be imported as user class.
+
+This will import most tables.  
 ```php import_v5.php```
 
 ```
@@ -211,6 +213,7 @@ for ($x = 0; $x < $iter; $x++) {
         $values[$i]['avatar'] = empty($row['avatar']) ? '' : $row['avatar'];
         $values[$i]['gender'] = empty($row['gender']) ? 'NA' : $row['gender'];
         $values[$i]['verified'] = 1;
+        $values[$i]['class'] = 0;
         $i++;
     }
     insertMultiple("INSERT INTO {$pu239_db}.users (" . implode(', ', array_keys($values[0])) . ")", $values);
