@@ -27,6 +27,17 @@ $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, true);
 $pdo->setAttribute(PDO::ATTR_PERSISTENT, true);
 
+$sql = "SHOW DATABASES LIKE '{$pu239_db}'";
+$exists = $pdo->query($sql)->fetchAll();
+if (empty($exists)) {
+    die($pu239_db . ' does not exist in the database. Please create and populate the database before using this script.');
+}
+$sql = "SHOW DATABASES LIKE '{$old_db}'";
+$exists = $pdo->query($sql)->fetchAll();
+if (empty($exists)) {
+    die($old_db . ' does not exist in the database. Please create and populate the database before using this script.');
+}
+
 $sql = "SET FOREIGN_KEY_CHECKS = 0;";
 $pdo->exec($sql);
 
