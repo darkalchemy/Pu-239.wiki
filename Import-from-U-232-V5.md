@@ -5,6 +5,7 @@ In order for the user to reset their password, the user must have a valid email 
 To use this script, you will need to edit the first few lines. Both databases must exist and be populated. This script does not create or populate the databases for you.
 
 This will import most tables.
+```php import_v5.php```
 
 ```
 <?php
@@ -30,7 +31,12 @@ $pdo->setAttribute(PDO::ATTR_PERSISTENT, true);
 $sql = "SHOW DATABASES LIKE '{$pu239_db}'";
 $exists = $pdo->query($sql)->fetchAll();
 if (empty($exists)) {
-    die($pu239_db . ' does not exist in the database. Please create and populate the database before using this script.');
+    die($pu239_db . ' does not exis$user = 'root';
+$pass = 'wx1NdvNVbpc1m8Feuk7NoYOB';
+$pu239_db = 'dev';
+$old_db = 'fun';
+$host = 'localhost';
+t in the database. Please create and populate the database before using this script.');
 }
 $sql = "SHOW DATABASES LIKE '{$old_db}'";
 $exists = $pdo->query($sql)->fetchAll();
@@ -204,6 +210,7 @@ for ($x = 0; $x < $iter; $x++) {
         $values[$i]['birthday'] = $row['birthday'] === '0000-00-00' ? '1970-01-01' : $row['birthday'];
         $values[$i]['avatar'] = empty($row['avatar']) ? '' : $row['avatar'];
         $values[$i]['gender'] = empty($row['gender']) ? 'NA' : $row['gender'];
+        $values[$i]['verified'] = 1;
         $i++;
     }
     insertMultiple("INSERT INTO {$pu239_db}.users (" . implode(', ', array_keys($values[0])) . ")", $values);
