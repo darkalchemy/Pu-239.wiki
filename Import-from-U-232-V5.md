@@ -1,13 +1,18 @@
-This script is intended to import a U-232 V5 database to Pu-239. All users will have to reset their password and download any torrents they were seeding.
+This script is intended to import a stock U-232 V5 database to a fully installed Pu-239 database.
 
-In order for the user to reset their password, the user must have a valid email already in the database and your site must have valid email credentials in config.php
+All users will have to reset their password and download any torrents they were seeding. Users can mass download torrents from userdetails.php
 
-To use this script, you will need to edit the first few lines. Both databases must exist and be populated. This script does not create or populate the databases for you.
+In order for the user to reset their password, the user must have a valid email already in the database and your site must have valid email credentials in config.php.
 
-You will need to manually change the user class for you sysop, as all users will be imported as user class.
+To use this script, you will need to edit the first few lines. Both databases must exist and be populated, in the database. This script does not create any databases or read from any sql files. This script works solely with databases in the database already created. The user/pass below must have access to both databases.
 
-This will import most tables.  
-```php import_v5.php```
+All users will be imported as user class they were.
+
+All users status will be set according to their current status, including enabled, parked or suspended. 
+
+All users email is automatically set to verified, else they would not be able to reset their password.
+
+Save the file below as import_v5.php and run ```php import_v5.php```. This will import most tables, but a few have been removed and others are too different to import.  
 
 ```
 <?php
@@ -16,9 +21,10 @@ $start = microtime(true);
 $user = "Database Username";
 $pass = "Database Password";
 $pu239_db = "Pu-239 Database Name";
-$old_db = "U-232 V5 Database Name";
+$u232v5_db = "U-232 V5 Database Name";
 $host = "localhost";
-$limit = '1000'; // if mysql errors max packet or similar, decrease this by 100 until the errors go away
+$bot_id = 2; // must match the userid of your system bot
+$limit = '1000'; // if mysql errors with max packet or similar, decrease this by 100 until the errors go away
 
 if ($user === 'Database Username' || $pass === 'Database Password') {
     die("please edit this file\n");
@@ -31,14 +37,16 @@ $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, true);
 $pdo->setAttribute(PDO::ATTR_PERSISTENT, true);
 
 $sql = "SHOW DATABASES LIKE '{$pu239_db}'";
-$exists = $pdo->query($sql)->fetchAll();
+$exists = $pdo->query($sql)
+              ->fetchAll();
 if (empty($exists)) {
     die($pu239_db . ' does not exist in the database. Please create and populate the database before using this script.');
 }
-$sql = "SHOW DATABASES LIKE '{$old_db}'";
-$exists = $pdo->query($sql)->fetchAll();
+$sql = "SHOW DATABASES LIKE '{$u232v5_db}'";
+$exists = $pdo->query($sql)
+              ->fetchAll();
 if (empty($exists)) {
-    die($old_db . ' does not exist in the database. Please create and populate the database before using this script.');
+    die($u232v5_db . ' does not exist in the database. Please create and populate the database before using this script.');
 }
 
 $sql = "SET FOREIGN_KEY_CHECKS = 0;";
@@ -46,7 +54,6 @@ $pdo->exec($sql);
 
 $tables = [
     'announcement_main',
-    //'announcement_process', removed
     'attachments',
     'avps',
     'bans',
@@ -55,22 +62,17 @@ $tables = [
     'cheaters',
     'class_promo',
     'countries',
-    //'events', completely changed, not importing
     'happyhour',
     'happylog',
     'hit_and_run_settings',
     'infolog',
-    //'likes', not importing
     'lottery_config',
-    //'manage_likes', table removed
     'modscredits',
     'moods',
     'notconnectablepmlog',
     'offer_votes',
     'over_forums',
-    //'paypal_config', removed
     'pmboxes',
-    //'poll', not importing
     'promo',
     'read_posts',
     'reports',
@@ -94,8 +96,6 @@ $tables = [
     'freeleech',
     'freeslots',
     'bookmarks',
-    //'ustatus', removed
-    //'userhits', removed
 ];
 
 foreach ($tables as $table) {
@@ -104,7 +104,7 @@ foreach ($tables as $table) {
     $pdo->exec($sql);
 
     echo "Populating '{$pu239_db}.{$table}' table\n";
-    $sql = "INSERT INTO {$pu239_db}.{$table} SELECT * FROM {$old_db}.{$table}";
+    $sql = "INSERT INTO {$pu239_db}.{$table} SELECT * FROM {$u232v5_db}.{$table}";
     $pdo->exec($sql);
 
     compare_counts($table, 0);
@@ -115,13 +115,13 @@ $sql = "TRUNCATE TABLE {$pu239_db}.users";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.users' table\n";
-$iter = get_count("{$old_db}.users");
+$iter = get_count("{$u232v5_db}.users");
 $bad = 0;
 for ($x = 0; $x < $iter; $x++) {
     $values = $emails = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.users WHERE username != 'NULL' ORDER BY id ASC LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.users WHERE username != 'NULL' ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [
@@ -190,9 +190,9 @@ for ($x = 0; $x < $iter; $x++) {
                 $values[$i][$key] = $value;
             }
         }
-        $status = $row['enabled'] = 'yes' ? 0 : 2;
-        $status = $row['parked'] = 'yes' ? 1 : $status;
-        $status = $row['suspended'] = 'yes' ? 5 : $status;
+        $status = $row['enabled'] === 'yes' ? 0 : 2;
+        $status = $row['parked'] === 'yes' ? 1 : $status;
+        $status = $row['suspended'] === 'yes' ? 5 : $status;
         $values[$i]['status'] = $status;
         $values[$i]['password'] = bin2hex(random_bytes(32));
         $values[$i]['torrent_pass'] = bin2hex(random_bytes(32));
@@ -208,7 +208,7 @@ for ($x = 0; $x < $iter; $x++) {
         $values[$i]['avatar'] = empty($row['avatar']) ? '' : $row['avatar'];
         $values[$i]['gender'] = empty($row['gender']) ? 'NA' : $row['gender'];
         $values[$i]['verified'] = 1;
-        $values[$i]['class'] = 0;
+        $values[$i]['username'] = str_replace(' ', '_', trim($values[$i]['username']));
         $i++;
     }
     insertMultiple("INSERT INTO {$pu239_db}.users (" . implode(', ', array_keys($values[0])) . ")", $values);
@@ -216,17 +216,75 @@ for ($x = 0; $x < $iter; $x++) {
 }
 compare_counts('users', $bad);
 
+echo "Updating '{$pu239_db}.site_config' table\n";
+$iter = get_count("{$u232v5_db}.site_config");
+for ($x = 0; $x < $iter; $x++) {
+    $sql = "SELECT * FROM {$u232v5_db}.site_config";
+    foreach ($pdo->query($sql) as $row) {
+        foreach ($row as $key => $value) {
+            if ($key === 'bonus_per_duration') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'bonus' AND name = 'per_duration'";
+            } elseif ($key === 'bonus_per_download') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'bonus' AND name = 'per_download'";
+            } elseif ($key === 'bonus_per_comment') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'bonus' AND name = 'per_comment'";
+            } elseif ($key === 'bonus_per_upload') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'bonus' AND name = 'per_upload'";
+            } elseif ($key === 'bonus_per_rating') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'bonus' AND name = 'per_rating'";
+            } elseif ($key === 'bonus_per_topic') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'bonus' AND name = 'per_topic'";
+            } elseif ($key === 'bonus_per_post') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'bonus' AND name = 'per_post'";
+            } elseif ($key === 'bonus_per_delete') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'bonus' AND name = 'per_delete'";
+            } elseif ($key === 'bonus_per_thanks') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'bonus' AND name = 'per_thanks'";
+            } elseif ($key === 'seedbonus_on') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'bonus' AND name = 'on'";
+            } elseif ($key === 'autoshout_on') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'site' AND name = 'autoshout_chat'";
+            } elseif ($key === 'openreg') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = " . ($value === 'true' ? 1 : 0) . " WHERE parent = 'openreg' AND name = 'open'";
+            } elseif ($key === 'openreg_invites') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = " . ($value === 'true' ? 1 : 0) . " WHERE parent = 'openreg' AND name = 'invites_only'";
+            } elseif ($key === 'ratio_free') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = " . ($value === 'true' ? 1 : 0) . " WHERE parent = 'site' AND name = 'ratio_free'";
+            } elseif ($key === 'dupeip_check_on') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = " . ($value === 'true' ? 1 : 0) . " WHERE parent = 'signup' AND name = 'dupeip_check_on'";
+            } elseif ($key === 'forums_online') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'forum_config' AND name = 'online'";
+            } elseif ($key === 'maxusers') {
+                $sqls[] = "UPDATE {$pu239_db}.site_config SET value = {$value} WHERE parent = 'site' AND name = 'maxusers'";
+            }
+        }
+    }
+    if (!empty($sqls)) {
+        foreach ($sqls as $sql) {
+            $pdo->exec($sql);
+        }
+    }
+    $sql = "UPDATE {$pu239_db}.site_config SET value = {$bot_id} WHERE parent = 'chatbot' AND name = 'id'";
+    $pdo->exec($sql);
+    $sql = "SELECT username FROM {$pu239_db}.users WHERE id = {$bot_id}";
+    $botname = $pdo->query($sql)
+                   ->fetchColumn();
+    $sql = "UPDATE {$pu239_db}.site_config SET value = '{$botname}' WHERE parent = 'chatbot' AND name = 'name'";
+    $pdo->exec($sql);
+}
+echo "Updated '{$pu239_db}.site_config' table\n";
+
 echo "Truncating '{$pu239_db}.ips' table\n";
 $sql = "TRUNCATE TABLE {$pu239_db}.ips";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.ips' table\n";
-$iter = get_count("{$old_db}.ips");
+$iter = get_count("{$u232v5_db}.ips");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.ips ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.ips ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = ['id'];
@@ -260,12 +318,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.forums";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.forums' table\n";
-$iter = get_count("{$old_db}.forums");
+$iter = get_count("{$u232v5_db}.forums");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.forums ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.forums ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = ['place'];
@@ -285,12 +343,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.topics";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.topics' table\n";
-$iter = get_count("{$old_db}.topics");
+$iter = get_count("{$u232v5_db}.topics");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.topics ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.topics ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = ['user_likes'];
@@ -319,12 +377,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.posts";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.posts' table\n";
-$iter = get_count("{$old_db}.posts");
+$iter = get_count("{$u232v5_db}.posts");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.posts ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.posts ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [
@@ -355,12 +413,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.torrents";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.torrents' table\n";
-$iter = get_count("{$old_db}.torrents");
+$iter = get_count("{$u232v5_db}.torrents");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT t.*, u.id AS checked_id FROM {$old_db}.torrents AS t LEFT JOIN {$old_db}.users AS u ON t.checked_by = u.id ORDER BY t.id LIMIT $a, $limit";
+    $sql = "SELECT t.*, u.id AS checked_id FROM {$u232v5_db}.torrents AS t LEFT JOIN {$u232v5_db}.users AS u ON t.checked_by = u.id ORDER BY t.id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [
@@ -402,12 +460,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.ajax_chat_messages";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.ajax_chat_messages' table\n";
-$iter = get_count("{$old_db}.shoutbox");
+$iter = get_count("{$u232v5_db}.shoutbox");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT s.*, u.class, u.ip, u.username as userName FROM {$old_db}.shoutbox AS s INNER JOIN {$old_db}.users AS u ON u.id = s.userid WHERE s.to_user = 0 ORDER BY s.id ASC LIMIT $a, $limit";
+    $sql = "SELECT s.*, u.class, u.ip, u.username as userName FROM {$u232v5_db}.shoutbox AS s INNER JOIN {$u232v5_db}.users AS u ON u.id = s.userid WHERE s.to_user = 0 ORDER BY s.id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = ['ip'];
@@ -432,12 +490,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.messages";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.messages' table\n";
-$iter = get_count("{$old_db}.messages");
+$iter = get_count("{$u232v5_db}.messages");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.messages ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.messages ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = ['staff_id'];
@@ -446,6 +504,7 @@ for ($x = 0; $x < $iter; $x++) {
                 $values[$i][$key] = $value;
             }
         }
+        $values[$i]['sender'] = empty($value) ? $bot_id : $value;
         $i++;
     }
     insertMultiple("INSERT INTO {$pu239_db}.messages (" . implode(', ', array_keys($values[0])) . ")", $values);
@@ -458,12 +517,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.staffmessages";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.staffmessages' table\n";
-$iter = get_count("{$old_db}.staffmessages");
+$iter = get_count("{$u232v5_db}.staffmessages");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.staffmessages ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.staffmessages ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [];
@@ -478,42 +537,17 @@ for ($x = 0; $x < $iter; $x++) {
 }
 compare_counts('staffmessages', 0);
 
-echo "Truncating '{$pu239_db}.polls' table\n";
-$sql = "TRUNCATE TABLE {$pu239_db}.polls";
-$pdo->exec($sql);
-
-echo "Populating '{$pu239_db}.polls' table\n";
-$iter = get_count("{$old_db}.polls");
-for ($x = 0; $x < $iter; $x++) {
-    $values = [];
-    $y = $x + 1;
-    $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.polls ORDER BY pid ASC LIMIT $a, $limit";
-    $i = 0;
-    foreach ($pdo->query($sql) as $row) {
-        $ignore = ['starter_name'];
-        foreach ($row as $key => $value) {
-            if (!in_array($key, $ignore)) {
-                $values[$i][$key] = $value;
-            }
-        }
-        $i++;
-    }
-    insertMultiple("INSERT INTO {$pu239_db}.polls (" . implode(', ', array_keys($values[0])) . ")", $values);
-}
-compare_counts('polls', 0);
-
 echo "Truncating '{$pu239_db}.comments' table\n";
 $sql = "TRUNCATE TABLE {$pu239_db}.comments";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.comments' table\n";
-$iter = get_count("{$old_db}.comments");
+$iter = get_count("{$u232v5_db}.comments");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.comments ORDER BY id ASC LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.comments ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [
@@ -546,12 +580,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.usercomments";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.usercomments' table\n";
-$iter = get_count("{$old_db}.usercomments");
+$iter = get_count("{$u232v5_db}.usercomments");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.usercomments ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.usercomments ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [
@@ -574,12 +608,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.categories";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.categories' table\n";
-$iter = get_count("{$old_db}.categories");
+$iter = get_count("{$u232v5_db}.categories");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.categories ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.categories ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [
@@ -603,12 +637,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.usersachiev";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.usersachiev' table\n";
-$iter = get_count("{$old_db}.usersachiev");
+$iter = get_count("{$u232v5_db}.usersachiev");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.usersachiev ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.usersachiev ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = ['username'];
@@ -631,12 +665,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.user_blocks";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.user_blocks' table\n";
-$iter = get_count("{$old_db}.user_blocks");
+$iter = get_count("{$u232v5_db}.user_blocks");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.user_blocks ORDER BY userid LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.user_blocks ORDER BY userid LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [];
@@ -659,12 +693,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.bonuslog";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.bonuslog' table\n";
-$iter = get_count("{$old_db}.bonuslog");
+$iter = get_count("{$u232v5_db}.bonuslog");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.bonuslog ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.bonuslog ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = ['id'];
@@ -685,12 +719,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.bugs";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.bugs' table\n";
-$iter = get_count("{$old_db}.bugs");
+$iter = get_count("{$u232v5_db}.bugs");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.bugs ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.bugs ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [];
@@ -712,12 +746,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.class_config";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.class_config' table\n";
-$iter = get_count("{$old_db}.class_config");
+$iter = get_count("{$u232v5_db}.class_config");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.class_config ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.class_config ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [];
@@ -738,12 +772,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.coins";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.coins' table\n";
-$iter = get_count("{$old_db}.coins");
+$iter = get_count("{$u232v5_db}.coins");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.coins ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.coins ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = ['tf_points'];
@@ -763,12 +797,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.invite_codes";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.invite_codes' table\n";
-$iter = get_count("{$old_db}.invite_codes");
+$iter = get_count("{$u232v5_db}.invite_codes");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.invite_codes ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.invite_codes ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [
@@ -793,12 +827,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.news";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.news' table\n";
-$iter = get_count("{$old_db}.news");
+$iter = get_count("{$u232v5_db}.news");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.news ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.news ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [];
@@ -821,42 +855,17 @@ for ($x = 0; $x < $iter; $x++) {
 }
 compare_counts('news', 0);
 
-echo "Truncating '{$pu239_db}.poll_voters' table\n";
-$sql = "TRUNCATE TABLE {$pu239_db}.poll_voters";
-$pdo->exec($sql);
-
-echo "Populating '{$pu239_db}.poll_voters' table\n";
-$iter = get_count("{$old_db}.poll_voters");
-for ($x = 0; $x < $iter; $x++) {
-    $values = [];
-    $y = $x + 1;
-    $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.poll_voters ORDER BY vid LIMIT $a, $limit";
-    $i = 0;
-    foreach ($pdo->query($sql) as $row) {
-        $ignore = ['ip_address'];
-        foreach ($row as $key => $value) {
-            if (!in_array($key, $ignore)) {
-                $values[$i][$key] = $value;
-            }
-        }
-        $i++;
-    }
-    insertMultiple("INSERT INTO {$pu239_db}.poll_voters (" . implode(', ', array_keys($values[0])) . ")", $values);
-}
-compare_counts('poll_voters', 0);
-
 echo "Truncating '{$pu239_db}.referrers' table\n";
 $sql = "TRUNCATE TABLE {$pu239_db}.referrers";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.referrers' table\n";
-$iter = get_count("{$old_db}.referrers");
+$iter = get_count("{$u232v5_db}.referrers");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.referrers ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.referrers ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = ['ip'];
@@ -876,12 +885,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.searchcloud";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.searchcloud' table\n";
-$iter = get_count("{$old_db}.searchcloud");
+$iter = get_count("{$u232v5_db}.searchcloud");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.searchcloud ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.searchcloud ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = ['ip'];
@@ -902,12 +911,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.offers";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.offers' table\n";
-$iter = get_count("{$old_db}.offers");
+$iter = get_count("{$u232v5_db}.offers");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.offers ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.offers ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [];
@@ -927,12 +936,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.requests";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.requests' table\n";
-$iter = get_count("{$old_db}.requests");
+$iter = get_count("{$u232v5_db}.requests");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.requests ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.requests ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [];
@@ -952,12 +961,12 @@ $sql = "TRUNCATE TABLE {$pu239_db}.snatched";
 $pdo->exec($sql);
 
 echo "Populating '{$pu239_db}.snatched' table\n";
-$iter = get_count("{$old_db}.snatched");
+$iter = get_count("{$u232v5_db}.snatched");
 for ($x = 0; $x < $iter; $x++) {
     $values = [];
     $y = $x + 1;
     $a = $y === 1 ? 0 : ($x * $limit);
-    $sql = "SELECT * FROM {$old_db}.snatched ORDER BY id LIMIT $a, $limit";
+    $sql = "SELECT * FROM {$u232v5_db}.snatched ORDER BY id LIMIT $a, $limit";
     $i = 0;
     foreach ($pdo->query($sql) as $row) {
         $ignore = [
@@ -980,7 +989,6 @@ for ($x = 0; $x < $iter; $x++) {
 }
 compare_counts('snatched', 0);
 
-
 $sql = "SET FOREIGN_KEY_CHECKS = 1;";
 $pdo->exec($sql);
 
@@ -993,12 +1001,12 @@ echo "Completed in " . gmdate("H:i:s", $end) . "\n\n";
  */
 function compare_counts(string $table, int $ignored)
 {
-    global $old_db, $pu239_db, $pdo;
+    global $u232v5_db, $pu239_db, $pdo;
 
     echo "Comparing table counts ";
     $users = $table === 'users' ? "WHERE username != 'NULL'" : '';
 
-    $sql = "SELECT COUNT(*) FROM {$old_db}.{$table} $users";
+    $sql = "SELECT COUNT(*) FROM {$u232v5_db}.{$table} $users";
     $stmt1 = $pdo->query($sql)
                  ->fetchColumn();
 
@@ -1052,4 +1060,11 @@ function get_count(string $table)
                  ->fetchColumn();
     return ceil($count / $limit);
 }
+
 ```
+
+After importing, you may need to copy images from your old site to the new site.
+
+Tables not imported: polls, poll_voters, announcement_process, events, likes, manage_likes, paypal_config, ustatus, userhits.
+
+As Pu-239 is continually changing and improving, the database also changes. As of this writing it is current and is working. Should you have errors when you run this script, simply post a bug report and I will update it to work with the current Pu-239 database.
