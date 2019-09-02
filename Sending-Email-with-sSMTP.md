@@ -1,3 +1,5 @@
+Pu-239 uses phpmailer to send email. The info below is no longer necessary.
+
 I use ssmpt to send emails using my gmail credentials.
 
 Edit /etc/ssmtp/ssmtp.conf
