@@ -6,7 +6,8 @@ Edit config/config.php
  'smtp_enable' => false,
  'smtp_host' => 'smtp.gmail.com',
  'smtp_auth' => true,
- 'smtp_username' => 'gmail username', // your email address you wish to send email from, gmail limits this to 1000 emails per 24 hours            'smtp_password' => 'gmail password',
+ 'smtp_username' => 'gmail username', // your email address you wish to send email from, gmail limits this to 1000 emails per 24 hours
+ 'smtp_password' => 'gmail password', // app password may be required, info below
  'smtp_secure' => 'tls',
  'smtp_port' => 587,
 ],
