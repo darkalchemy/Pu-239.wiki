@@ -1063,7 +1063,9 @@ function get_count(string $table)
 
 ```
 
-After importing, you may need to copy images from your old site to the new site. You should probably clear the cache, also. ```php bin/clear_cache.php```
+After importing, you may need to copy images from your old site to the new site. You should probably clear the cache by running ```php bin/clear_cache.php```.
+
+If the classes are different, at all, then you will also need to run ```php bin/uglify.php```.
 
 Tables not imported: polls, poll_voters, announcement_process, events, likes, manage_likes, paypal_config, ustatus, userhits.
 
