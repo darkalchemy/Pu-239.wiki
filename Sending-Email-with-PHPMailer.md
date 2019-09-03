@@ -1,4 +1,5 @@
-Pu-239 uses PHPMailer to send email. This requires you to add your user credentials to config.php
+Pu-239 uses PHPMailer to send email. I use my gmail account for this. You can use any service that allows you to send email remotely.
+This requires you to add your user credentials to config.php
 
 Edit config/config.php
 ```
