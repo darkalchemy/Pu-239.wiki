@@ -1,6 +1,8 @@
 This script is intended to import a stock U-232 V5 database to a fully installed Pu-239 database.
 
-All users will have to reset their password and download any torrents they were seeding. Users can mass download torrents from userdetails.php
+Disable or remove cronjob running jobby.php prior to importing.
+
+All users will have to reset their password and download any torrents they were seeding. Users can mass download torrents from userdetails.php.
 
 In order for the user to reset their password, the user must have a valid email already in the database and your site must have valid email credentials in config.php.
 
@@ -1063,9 +1065,13 @@ function get_count(string $table)
 
 ```
 
-After importing, you may need to copy images from your old site to the new site. You should probably clear the cache by running ```php bin/clear_cache.php```.
+After importing, you may need to copy images from your old site to the new site. You will need to copy torrent files to torrents/.
+
+You should probably clear the cache by running ```php bin/clear_cache.php```.
 
 If the classes are different, at all, then you will also need to run ```php bin/uglify.php```.
+
+Reenable the cronjob for jobby.php.
 
 Tables not imported: polls, poll_voters, announcement_process, events, likes, manage_likes, paypal_config, ustatus, userhits.
 
