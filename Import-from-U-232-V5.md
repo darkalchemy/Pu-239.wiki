@@ -209,6 +209,7 @@ for ($x = 0; $x < $iter; $x++) {
         $values[$i]['birthday'] = $row['birthday'] === '0000-00-00' ? '1970-01-01' : $row['birthday'];
         $values[$i]['avatar'] = empty($row['avatar']) ? '' : $row['avatar'];
         $values[$i]['gender'] = empty($row['gender']) ? 'NA' : $row['gender'];
+        $values[$i]['stylesheet'] = 1;
         $values[$i]['verified'] = 1;
         $values[$i]['username'] = str_replace(' ', '_', trim($values[$i]['username']));
         $i++;
