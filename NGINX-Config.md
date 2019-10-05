@@ -63,6 +63,8 @@ server {
         deny all;
     }
 
+    error_page 404 /404.html;
+
     listen [::]:443 ssl http2; # managed by Certbot
     listen 443 ssl http2; # managed by Certbot
     ssl_certificate /etc/letsencrypt/live/pu-239.pw/fullchain.pem; # managed by Certbot
