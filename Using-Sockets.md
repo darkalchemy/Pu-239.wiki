@@ -15,6 +15,7 @@ memcached.conf
 #-l 127.0.0.1
 -s /dev/shm/memcached.sock
 -a 664
+-c 10240
 ```
 
 redis.conf
