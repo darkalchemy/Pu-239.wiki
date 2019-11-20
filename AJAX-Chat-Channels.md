@@ -1,4 +1,4 @@
-It is  not recommended to remove, reorder, rename or repurpose any of the channels. The channels are referred to by their ID not by their name.
+It is  not recommended to remove, reorder, rename or repurpose any of the channels. The channels are referred to by their ID not by their name and are reference throughout the code for special actions.
 
 ### Default Id's => Channel
 ```
