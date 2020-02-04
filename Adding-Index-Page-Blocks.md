@@ -27,7 +27,7 @@ Add the following to public/user_blocks.php:
 ```
 In the section of 'block_index', then add:
 ```
-$checkbox_index_radio = ((curuser::$blocks['index_page'] & block_index::RADIO) ? ' checked' : '');
+$checkbox_index_radio = (($user['blocks']['index_page'] & block_index::RADIO) ? ' checked' : '');
 ```
 In the section '//==Index' checkboxes are, then add:
 ```
@@ -63,7 +63,7 @@ $site_radio .= "
 
 Add the block information to public/index.php
 ```
-if (in_array('site_radio', $available_columns) && curuser::$blocks['index_page'] & block_index::RADIO && $BLOCKS['radio_on']) {
+if (in_array('site_radio', $available_columns) && $user['blocks']['index_page'] & block_index::RADIO && $BLOCKS['radio_on']) {
     include_once BLOCK_DIR . 'index' . DIRECTORY_SEPARATOR . 'radio.php';
 }
 ```
