@@ -1,0 +1,1 @@
+Click the clock next to the username in top right of any page to remove everything from the page, except the background image.
