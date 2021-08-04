@@ -25,12 +25,16 @@ net.ipv4.tcp_tw_recycle = 1
 net.ipv4.tcp_fin_timeout = 30
 
 # To allow for burst requests to be queued
-net.core.somaxconn = 1024
+net.core.somaxconn = 100000
 # To increase the number of queued packets to the cpu
-net.core.netdev_max_backlog = 100000
+net.core.netdev_max_backlog = 200000
 
 # Increase the number of watch handles available
 fs.inotify.max_user_watches=524288
+
+# Increase the tcp port range
+net.ipv4.ip_local_port_range = 1024 65535
+
 
 ```
 
