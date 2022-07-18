@@ -69,4 +69,7 @@ and paste into it:
   LimitNOFILE = 200000
 ```
 
-Then, you will need to reboot for all to take effect.
+Then, you will need to reboot for all to take effect or run:
+```
+sudo sysctl -p
+```
