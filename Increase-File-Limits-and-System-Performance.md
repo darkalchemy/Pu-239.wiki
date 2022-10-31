@@ -3,6 +3,17 @@ add this to /etc/sysctl.conf
 vm.swappiness=10
 
 net.ipv4.tcp_window_scaling = 1
+net.ipv4.tcp_mtu_probing = 1
+net.ipv4.ip_forward = 1
+net.ipv4.tcp_ecn = 1
+net.core.default_qdisc = fq_pie
+net.ipv4.tcp_congestion_control = bbr2
+net.ipv4.tcp_fastopen = 0
+net.ipv4.conf.default.rp_filter = 0
+net.ipv4.conf.all.rp_filter = 0
+net.ipv4.conf.all.route_localnet = 1
+net.ipv4.tcp_keepalive_probes = 3
+net.ipv4.tcp_keepalive_intvl = 30
 
 fs.file-max = 200000
 
@@ -14,6 +25,7 @@ net.core.wmem_max = 16777216
 net.ipv4.tcp_wmem = 4096 12582912 16777216
 # Increase the read-buffer-space allocatable: min 4KB, def 12MB, max 16MB. Default: 4096 16384 4194304
 net.ipv4.tcp_rmem = 4096 12582912 16777216
+net.ipv4.tcp_mem = 835042 12582912 16777216
 
 # Tells the system whether it should start at the default window size only for new TCP connections or also for existing TCP connections that have bee$
 net.ipv4.tcp_slow_start_after_idle = 0
