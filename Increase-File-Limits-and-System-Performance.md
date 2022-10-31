@@ -47,7 +47,10 @@ fs.inotify.max_user_watches=524288
 # Increase the tcp port range
 net.ipv4.ip_local_port_range = 1024 65535
 
-
+# Disable ipv6 if desired
+net.ipv6.conf.all.disable_ipv6 = 1
+net.ipv6.conf.default.disable_ipv6 = 1
+net.ipv6.conf.lo.disable_ipv6 = 1
 ```
 
 add this to /etc/security/limits.conf
