@@ -51,6 +51,10 @@ net.ipv4.ip_local_port_range = 1024 65535
 net.ipv6.conf.all.disable_ipv6 = 1
 net.ipv6.conf.default.disable_ipv6 = 1
 net.ipv6.conf.lo.disable_ipv6 = 1
+
+fs.aio-max-nr = 1048576
+fs.file-max = 6815744
+
 ```
 
 add this to /etc/security/limits.conf
